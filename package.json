@@ -6,13 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "preview": "node scripts/preview.cjs",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsc data/research.ts --module commonjs --target es2020 --skipLibCheck --outDir .test-dist && node --test tests/research.test.cjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.6",
     "@react-three/fiber": "^9.4.0",
     "framer-motion": "^12.23.24",
+    "lucide-react": "^1.53.0",
     "next": "15.5.7",
     "react": "19.1.1",
     "react-dom": "19.1.1",

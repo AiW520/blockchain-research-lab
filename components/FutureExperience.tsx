@@ -1,35 +1,68 @@
 "use client";
-import dynamic from "next/dynamic";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { useRef, useState } from "react";
 
-const NetworkScene = dynamic(() => import("./ProductScene"), { ssr: false, loading: () => <div className="scene-loader"><span /></div> });
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, Boxes, Code2, Cpu, Menu, Network, Search, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { protocol, tracks, TrackId } from "@/data/research";
+import ProtocolExplorer from "./ProtocolExplorer";
+
+const icons = { contract: Code2, dao: Network, asset: Boxes, ai: Cpu };
 const ease = [0.16, 1, 0.3, 1] as const;
-const tracks = [
-  ["01", "智能合约", "SMART CONTRACTS", "形式化验证、自主执行与可组合协议，让代码成为无需信任的协作基础设施。", "12.4K", "CONTRACTS VERIFIED", "contract"],
-  ["02", "DAO", "DECENTRALIZED SYSTEMS", "研究链上治理、群体决策与贡献证明，构建透明、开放的新型组织网络。", "86", "GOVERNANCE MODELS", "dao"],
-  ["03", "数字资产", "DIGITAL ASSETS", "探索现实世界资产上链、流动性协议与可编程所有权的下一代范式。", "$2.8B", "ON-CHAIN VOLUME", "asset"],
-  ["04", "AI + Blockchain", "VERIFIABLE INTELLIGENCE", "将智能代理、零知识证明与去中心化算力融合，创造可信且可验证的机器智能。", "24/7", "AGENT CONSENSUS", "ai"],
-];
-function ResearchIcon({ type }: { type: string }) {
-  if (type === "contract") return <svg viewBox="0 0 80 80"><path d="M24 15h25l9 9v41H24zM49 15v11h9M32 38h18M32 47h18M32 56h10" /></svg>;
-  if (type === "dao") return <svg viewBox="0 0 80 80"><circle cx="40" cy="20" r="7" /><circle cx="20" cy="54" r="7" /><circle cx="60" cy="54" r="7" /><path d="M36 26 24 48M44 26l12 22M27 54h26" /></svg>;
-  if (type === "asset") return <svg viewBox="0 0 80 80"><path d="m40 12 24 14v28L40 68 16 54V26zM16 26l24 14 24-14M40 40v28" /><circle cx="40" cy="28" r="6" /></svg>;
-  return <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="12" /><path d="M40 9v12M40 59v12M9 40h12M59 40h12M18 18l9 9M53 53l9 9M62 18l-9 9M27 53l-9 9" /><circle cx="40" cy="40" r="25" /></svg>;
-}
-function Arrow() { return <svg viewBox="0 0 24 24"><path d="M5 12h13M14 7l5 5-5 5" /></svg>; }
 
 export default function FutureExperience() {
-  const heroRef = useRef<HTMLElement>(null); const reduce = useReducedMotion(); const [menu, setMenu] = useState(false);
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
-  const sceneScale = useTransform(scrollYProgress, [0, 1], [1, reduce ? 1 : .76]); const sceneOpacity = useTransform(scrollYProgress, [0, .8], [1, 0]); const titleY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -110]);
+  const reduce = useReducedMotion();
+  const [menu, setMenu] = useState(false);
+  const [selected, setSelected] = useState<TrackId>("contract");
+  const [researchQuery, setResearchQuery] = useState("");
+  const [researchFilter, setResearchFilter] = useState<"all" | TrackId>("all");
+  const [pendingReveal, setPendingReveal] = useState<TrackId | null>(null);
+  const filteredTracks = useMemo(() => tracks.filter((track) => {
+    const haystack = `${track.title} ${track.label} ${track.description} ${track.topics.join(" ")}`.toLowerCase();
+    return (researchFilter === "all" || track.id === researchFilter) && (!researchQuery.trim() || haystack.includes(researchQuery.trim().toLowerCase()));
+  }), [researchFilter, researchQuery]);
+  useEffect(() => {
+    if (pendingReveal && filteredTracks.some((track) => track.id === pendingReveal)) {
+      document.getElementById(`research-${pendingReveal}`)?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+      setPendingReveal(null);
+    }
+  }, [pendingReveal, filteredTracks, reduce]);
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMenu(false); };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, []);
   return <main>
-    <div className="noise" aria-hidden="true" /><motion.div className="intro-curtain" initial={{ scaleY: 1 }} animate={{ scaleY: 0 }} transition={{ duration: reduce ? .2 : 1.2, delay: .1, ease }} />
-    <header className="nav-shell"><a className="brand" href="#top"><i />PROTOCOL <b>ZERO</b></a><button className="menu-button" type="button" aria-label="切换导航" aria-expanded={menu} onClick={() => setMenu(!menu)}><span /><span /></button><nav className={menu ? "nav-links is-open" : "nav-links"}><a href="#research" onClick={() => setMenu(false)}>研究领域</a><a href="#network" onClick={() => setMenu(false)}>开放网络</a><a href="#about" onClick={() => setMenu(false)}>实验室</a><a className="nav-cta" href="#connect" onClick={() => setMenu(false)}>接入实验室 <Arrow /></a></nav></header>
-    <section ref={heroRef} id="top" className="hero"><div className="data-streams">{Array.from({ length: 9 }).map((_, i) => <i key={i} style={{ "--i": i } as React.CSSProperties} />)}</div><motion.div className="hero-copy" style={{ y: titleY }}><motion.div className="hero-kicker" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .9 }}><span>BLOCKCHAIN RESEARCH LAB</span><b>EST. 2026 / CHAIN 0</b></motion.div><h1><motion.span initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1, delay: .28, ease }}>DECODING</motion.span></h1><h1 className="outline"><motion.span initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1, delay: .38, ease }}>TRUST.</motion.span></h1><motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .8, delay: .9, ease }}>我们研究去中心化系统的底层语言，<br />在代码、共识与智能之间重构数字世界的信任。</motion.p></motion.div><motion.div className="hero-scene" style={{ scale: sceneScale, opacity: sceneOpacity }}><NetworkScene /></motion.div><div className="hud hud-left"><span>NODE STATUS</span><strong><i /> 256 ACTIVE</strong><small>FINALITY 0.84 SEC</small></div><div className="hud hud-right"><span>NETWORK LOAD</span><strong>78.42%</strong><div><i /></div><small>BLOCK #19,448,201</small></div><motion.div className="hero-bottom" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3 }}><span>SHANGHAI — 31.2304° N</span><a href="#research">SCROLL TO EXPLORE <i /></a><span>OPEN SOURCE / OPEN FUTURE</span></motion.div></section>
-    <section id="research" className="research-section section-pad"><div className="section-heading"><div><span className="section-index">01 / RESEARCH MATRIX</span><h2>研究未知。<br /><em>验证未来。</em></h2></div><p>从协议最底层出发，探索去中心化技术如何重塑价值、组织与智能。每项实验都公开，每行代码都可验证。</p></div><div className="research-grid">{tracks.map((t, index) => <motion.article key={t[1]} className="research-card" initial={{ opacity: 0, y: 50 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-12%" }} transition={{ duration: .8, delay: index * .08, ease }}><div className="card-top"><span>{t[0]}</span><ResearchIcon type={t[6]} /></div><div><small>{t[2]}</small><h3>{t[1]}</h3><p>{t[3]}</p></div><div className="card-stat"><strong>{t[4]}</strong><span>{t[5]}</span></div></motion.article>)}</div></section>
-    <section id="network" className="network-section section-pad"><div className="network-glow" /><div className="section-heading compact"><div><span className="section-index">02 / LIVE PROTOCOL</span><h2>网络持续运行。<br /><em>真相实时抵达。</em></h2></div></div><div className="protocol-board"><div className="chain-visual"><span className="orbit o1" /><span className="orbit o2" /><span className="orbit o3" /><div className="chain-core"><i /><strong>P0</strong><small>GENESIS NODE</small></div>{Array.from({ length: 10 }).map((_, i) => <b key={i} style={{ "--i": i } as React.CSSProperties} />)}</div><div className="protocol-data"><div><span>共识层</span><strong>ZK-POS</strong><small>ZERO KNOWLEDGE PROOF OF STAKE</small></div><div><span>网络吞吐</span><strong>128,420 <i>TPS</i></strong><small>PEAK VERIFIED THROUGHPUT</small></div><div><span>验证节点</span><strong>256</strong><small>DISTRIBUTED ACROSS 42 REGIONS</small></div><div><span>碳排放</span><strong>−99.8%</strong><small>VS. LEGACY PROOF OF WORK</small></div></div></div></section>
-    <section id="about" className="manifesto-section section-pad"><span className="section-index">03 / OUR THESIS</span><motion.blockquote initial={{ opacity: 0, y: 50 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 1, ease }}>“未来不是由中心定义，<br />而是由每一个节点共同验证。”</motion.blockquote><div className="manifesto-meta"><span>PROTOCOL ZERO MANIFESTO</span><span>VERSION 1.0 — 2026</span></div></section>
-    <section id="connect" className="contact-section"><div className="contact-grid" /><div className="contact-content"><span className="section-index">04 / JOIN THE NETWORK</span><h2>成为未来的<br /><em>验证者。</em></h2><p>研究者、开发者、密码朋克——协议向所有探索者开放。</p><a className="primary-cta" href="mailto:lab@protocolzero.xyz?subject=Join%20Protocol%20Zero">接入实验室 <Arrow /></a></div><footer><a className="brand" href="#top"><i />PROTOCOL <b>ZERO</b></a><p>BLOCKCHAIN RESEARCH LAB · OPEN SOURCE / OPEN FUTURE</p><span>© 2026 P0 LAB</span></footer></section>
+    <a className="skip-link" href="#explore">跳到协议空间</a>
+    <header className="nav-shell">
+      <a className="brand" href="#top"><i />PROTOCOL <b>ZERO</b></a>
+      <button className="menu-button" type="button" aria-label={menu ? "关闭导航" : "打开导航"} aria-controls="main-navigation" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X size={20} /> : <Menu size={20} />}</button>
+      <nav id="main-navigation" aria-label="主导航" className={menu ? "nav-links is-open" : "nav-links"}>
+        <a href="#research" onClick={() => setMenu(false)}>研究领域</a><a href="#network" onClick={() => setMenu(false)}>开放网络</a><a href="#about" onClick={() => setMenu(false)}>实验室</a><a className="nav-cta" href="#connect" onClick={() => setMenu(false)}>接入实验室 <ArrowRight size={17} /></a>
+      </nav>
+    </header>
+    <section id="top" className="hero">
+      <div className="hero-copy"><div><span className="section-index">区块链研究实验室 / 2026</span><h1>PROTOCOL ZERO<span>代码、共识与可验证的智能</span></h1></div><p>从协议底层出发，<br />研究数字世界的信任与协作。</p></div>
+      <div id="explore" tabIndex={-1}><ProtocolExplorer selected={selected} onSelect={setSelected} onRevealResearch={(id) => { setResearchQuery(""); setResearchFilter("all"); setPendingReveal(id); }} /></div>
+      <div className="hero-bottom"><span>上海 / 开放研究</span><a href="#research">研究目录 <ArrowRight size={15} /></a><span>PROTOCOL ZERO LAB</span></div>
+    </section>
+    <section id="research" className="research-section section-pad">
+      <div className="section-heading"><div><span className="section-index">01 / 研究目录</span><h2>研究领域</h2></div><p>研究未知，验证未来。探索去中心化技术如何重塑价值、组织与智能。</p></div>
+      <div className="research-tools" role="search"><label className="research-search"><Search size={17} /><span className="sr-only">搜索研究领域</span><input value={researchQuery} onChange={(event) => setResearchQuery(event.target.value)} placeholder="搜索研究领域、主题或关键词" /></label><div className="research-filters" role="group" aria-label="筛选研究领域"><button type="button" aria-pressed={researchFilter === "all"} onClick={() => setResearchFilter("all")}>全部</button>{tracks.map((track) => <button type="button" key={track.id} aria-pressed={researchFilter === track.id} style={{ "--track-color": track.color } as React.CSSProperties} onClick={() => setResearchFilter(track.id)}>{track.title}</button>)}</div></div>
+      {filteredTracks.length ? <div className="research-grid">{filteredTracks.map((track) => {
+        const Icon = icons[track.id];
+        return <article id={`research-${track.id}`} key={track.id} className={`research-card ${selected === track.id ? "is-selected" : ""}`} style={{ "--track-color": track.color } as React.CSSProperties}>
+          <div className="card-top"><span>{track.index}</span><Icon size={48} strokeWidth={1} /></div>
+          <div><small>{track.label}</small><h3>{track.title}</h3><p>{track.description}</p></div>
+          <div className="card-stat"><strong>{track.metric}</strong><span>{{ contract: "合约验证", dao: "治理模型", asset: "链上交易量", ai: "代理共识" }[track.id]}<b>设计示例 · 未验证</b></span></div>
+          <a className="card-action" href="#explore" onClick={() => setSelected(track.id)}>探索节点 <ArrowRight size={17} /></a>
+        </article>;
+      })}</div> : <div className="research-empty"><Search size={24} /><strong>没有匹配的研究领域</strong><p>尝试搜索“治理”“验证”或清除当前筛选。</p><button type="button" onClick={() => { setResearchQuery(""); setResearchFilter("all"); }}>清除筛选</button></div>}
+    </section>
+    <section id="network" className="network-section section-pad">
+      <div className="section-heading"><div><span className="section-index">02 / 协议概览</span><h2>开放网络</h2></div><p>概念协议与设计示例参数，未经验证。</p></div>
+      <div className="protocol-board"><div className="chain-core"><Network size={44} strokeWidth={1} /><strong>P0</strong><small>创世节点 · 概念协议</small><a href="#explore">返回协议空间 <ArrowRight size={16} /></a></div><div className="protocol-data">{protocol.map((item) => <div key={item.label}><span>{item.label}</span><strong>{item.value}</strong><small>{item.caption}</small></div>)}</div></div>
+    </section>
+    <section id="about" className="manifesto-section section-pad"><span className="section-index">03 / 实验室宣言</span><motion.blockquote initial={false} whileInView={reduce ? {} : { y: [18, 0] }} viewport={{ once: true }} transition={{ duration: 0.8, ease }}>“未来不是由中心定义，<br />而是由每一个节点共同验证。”</motion.blockquote><div className="manifesto-meta"><span>PROTOCOL ZERO</span><span>开放研究 / 2026</span></div></section>
+    <section id="connect" className="contact-section section-pad"><div className="contact-content"><span className="section-index">04 / 加入实验室</span><h2>成为未来的验证者。</h2><p>研究者、开发者、密码朋克，协议向所有探索者开放。</p><a className="primary-cta" href="mailto:lab@protocolzero.xyz?subject=Join%20Protocol%20Zero">接入实验室 <ArrowRight size={18} /></a></div><footer><a className="brand" href="#top"><i />PROTOCOL <b>ZERO</b></a><p>区块链研究实验室 · 开放研究</p><span>© 2026 P0 LAB</span></footer></section>
   </main>;
 }
